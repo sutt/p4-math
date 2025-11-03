@@ -7,6 +7,6 @@ import * as admin from 'firebase-admin';
 // Initialize Firebase Admin
 admin.initializeApp();
 
-// Export API endpoints (will be implemented in phases)
-// export { chat } from './api/chat';
-// export { processImage } from './api/processImage';
+// Export API endpoints
+export { chat } from './api/chat';
+// export { processImage } from './api/processImage'; // Phase 2

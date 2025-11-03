@@ -1,0 +1,67 @@
+/**
+ * useChat Hook
+ * Manages chat state and message handling
+ */
+
+import { useState, useCallback } from 'react';
+import type { Message } from '../types';
+
+export const useChat = () => {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [sessionId] = useState(() => `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
+
+  const addMessage = useCallback((message: Omit<Message, 'id'>) => {
+    const newMessage: Message = {
+      ...message,
+      id: `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+    };
+    setMessages((prev) => [...prev, newMessage]);
+    return newMessage;
+  }, []);
+
+  const sendMessage = useCallback(async (content: string) => {
+    // Add user message immediately
+    addMessage({
+      role: 'user',
+      content,
+      timestamp: Date.now(),
+    });
+
+    setLoading(true);
+
+    try {
+      // Dynamically import to avoid circular dependencies
+      const { sendChatMessage } = await import('../services/tutorApi');
+
+      const response = await sendChatMessage(sessionId, content);
+
+      addMessage({
+        role: 'assistant',
+        content: response.message,
+        timestamp: response.timestamp,
+      });
+    } catch (error) {
+      console.error('Error sending message:', error);
+      addMessage({
+        role: 'system',
+        content: 'Error: Failed to send message. Please try again.',
+        timestamp: Date.now(),
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [addMessage, sessionId]);
+
+  const clearChat = useCallback(() => {
+    setMessages([]);
+  }, []);
+
+  return {
+    messages,
+    loading,
+    sessionId,
+    sendMessage,
+    clearChat,
+  };
+};
