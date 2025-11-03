@@ -6,10 +6,16 @@
 import { functions } from './firebase';
 import { httpsCallable } from 'firebase/functions';
 
+interface ChatMessage {
+  role: string;
+  content: string;
+}
+
 interface ChatRequest {
   sessionId: string;
   message: string;
   userId?: string;
+  conversationHistory?: ChatMessage[];
 }
 
 interface ChatResponse {
@@ -20,11 +26,16 @@ interface ChatResponse {
 
 const chatFunction = httpsCallable<ChatRequest, ChatResponse>(functions, 'chat');
 
-export const sendChatMessage = async (sessionId: string, message: string): Promise<ChatResponse> => {
+export const sendChatMessage = async (
+  sessionId: string,
+  message: string,
+  conversationHistory: ChatMessage[] = []
+): Promise<ChatResponse> => {
   try {
     const result = await chatFunction({
       sessionId,
       message,
+      conversationHistory,
     });
 
     return result.data;

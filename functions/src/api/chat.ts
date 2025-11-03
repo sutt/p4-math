@@ -4,8 +4,12 @@
  */
 
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { defineSecret } from 'firebase-functions/params';
 import * as logger from 'firebase-functions/logger';
 import { generateSocraticResponse } from '../tutor/socraticEngine';
+
+// Define OpenAI API key as a secret
+const openaiApiKey = defineSecret('OPENAI_API_KEY');
 
 interface ChatRequest {
   sessionId: string;
@@ -20,7 +24,9 @@ interface ChatResponse {
   timestamp: number;
 }
 
-export const chat = onCall<ChatRequest, Promise<ChatResponse>>(async (request) => {
+export const chat = onCall<ChatRequest, Promise<ChatResponse>>(
+  { secrets: [openaiApiKey] },
+  async (request) => {
   try {
     const { sessionId, message, userId, conversationHistory = [] } = request.data;
 
@@ -71,4 +77,5 @@ export const chat = onCall<ChatRequest, Promise<ChatResponse>>(async (request) =
 
     throw new HttpsError('internal', 'An error occurred processing your request');
   }
-});
+  }
+);

@@ -34,7 +34,15 @@ export const useChat = () => {
       // Dynamically import to avoid circular dependencies
       const { sendChatMessage } = await import('../services/tutorApi');
 
-      const response = await sendChatMessage(sessionId, content);
+      // Build conversation history (exclude system messages)
+      const conversationHistory = messages
+        .filter(msg => msg.role !== 'system')
+        .map(msg => ({
+          role: msg.role,
+          content: msg.content,
+        }));
+
+      const response = await sendChatMessage(sessionId, content, conversationHistory);
 
       addMessage({
         role: 'assistant',
@@ -51,7 +59,7 @@ export const useChat = () => {
     } finally {
       setLoading(false);
     }
-  }, [addMessage, sessionId]);
+  }, [addMessage, sessionId, messages]);
 
   const clearChat = useCallback(() => {
     setMessages([]);
