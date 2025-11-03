@@ -1,0 +1,16 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Allow authenticated and anonymous users to upload images
+    match /problem-images/{userId}/{imageId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Allow anyone to read uploaded images (for OCR processing)
+    match /problem-images/{allPaths=**} {
+      allow read: if true;
+    }
+  }
+}

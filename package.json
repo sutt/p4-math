@@ -1,0 +1,18 @@
+{
+  "name": "p4-math",
+  "version": "1.0.0",
+  "description": "AI Math Tutor using Socratic questioning",
+  "private": true,
+  "scripts": {
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:functions": "cd functions && npm run build:watch",
+    "dev:emulators": "firebase emulators:start",
+    "build:frontend": "cd frontend && npm run build",
+    "build:functions": "cd functions && npm run build",
+    "build": "npm run build:functions && npm run build:frontend",
+    "deploy": "npm run build && firebase deploy"
+  },
+  "keywords": ["ai", "tutor", "math", "socratic"],
+  "author": "",
+  "license": "MIT"
+}
