@@ -45,6 +45,10 @@
       "enabled": true,
       "port": 4000
     },
-    "singleProjectMode": true
+    "singleProjectMode": true,
+    "export": {
+      "path": ".firebase-emulator-data",
+      "on_exit": true
+    }
   }
 }
