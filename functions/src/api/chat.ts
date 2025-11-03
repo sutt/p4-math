@@ -5,11 +5,13 @@
 
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
+import { generateSocraticResponse } from '../tutor/socraticEngine';
 
 interface ChatRequest {
   sessionId: string;
   message: string;
   userId?: string;
+  conversationHistory?: Array<{ role: string; content: string }>;
 }
 
 interface ChatResponse {
@@ -20,13 +22,14 @@ interface ChatResponse {
 
 export const chat = onCall<ChatRequest, Promise<ChatResponse>>(async (request) => {
   try {
-    const { sessionId, message, userId } = request.data;
+    const { sessionId, message, userId, conversationHistory = [] } = request.data;
 
     // Log the request
     logger.info('Chat request received', {
       sessionId,
       userId: userId || request.auth?.uid || 'anonymous',
       messageLength: message?.length,
+      historyLength: conversationHistory.length,
     });
 
     // Validate input
@@ -38,10 +41,20 @@ export const chat = onCall<ChatRequest, Promise<ChatResponse>>(async (request) =
       throw new HttpsError('invalid-argument', 'Session ID is required');
     }
 
-    // TODO: In Phase 2, this will call the Socratic engine
-    // For now, return a simple response
+    // Build conversation context from history
+    const context = {
+      messages: conversationHistory.map((msg: any) => ({
+        role: msg.role as 'system' | 'user' | 'assistant',
+        content: msg.content,
+      })),
+      hintCount: 0, // TODO: Track hint count in session state
+    };
+
+    // Generate Socratic response
+    const result = await generateSocraticResponse(message, context);
+
     const response: ChatResponse = {
-      message: `Echo: ${message} (This is a placeholder. OpenAI integration coming in Phase 2!)`,
+      message: result.response,
       sessionId,
       timestamp: Date.now(),
     };
