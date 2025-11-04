@@ -7,6 +7,48 @@
 3. Logged in to Firebase: `firebase login`
 4. OpenAI API key ready
 
+## Important: Production vs Development Configuration
+
+### Frontend Environment Variables
+
+**For Production Deployment:**
+- Set `VITE_USE_EMULATORS=false` in `frontend/.env.local` before building
+- This ensures the app connects to production Firebase services, not localhost
+
+**For Local Development:**
+- Set `VITE_USE_EMULATORS=true` in `frontend/.env.local`
+- Or use `frontend/.env.development.local` which automatically sets this for `npm run dev`
+
+### Backend Logging Configuration
+
+The Functions backend has a verbose logging toggle controlled by the `ENABLE_VERBOSE_LOGGING` environment variable.
+
+**Production (default):** Verbose logging is **OFF** to reduce costs and log volume
+**Development/Debugging:** Enable verbose logging to see detailed information
+
+To enable verbose logging in production:
+```bash
+firebase functions:config:set logging.verbose="true"
+```
+
+**What verbose logging includes:**
+- Vision API URL type (base64 vs public URL) - **Important for verifying deployment works correctly**
+- Base64 image sizes
+- Full Vision API responses
+- OpenAI API key status checks (sanitized)
+- Detailed chat request information
+- Conversation history details
+
+**To disable verbose logging (recommended for production):**
+```bash
+firebase functions:config:unset logging.verbose
+```
+
+**Check current configuration:**
+```bash
+firebase functions:config:get
+```
+
 ## Step 1: Set Up Secrets
 
 Set the OpenAI API key as a Firebase secret:
@@ -62,10 +104,61 @@ firebase deploy --only functions,hosting
 
 ## Step 5: Verify Deployment
 
+### 5.1 Check Functions Deployment
+
 1. **Check Functions**:
    - Go to Firebase Console → Functions
    - Verify `chat` function is deployed
    - Check that OPENAI_API_KEY secret is attached
+
+### 5.2 Verify Vision API is Using Public URLs (Not Base64)
+
+After deploying, test image upload and check logs to confirm production is using public URLs:
+
+```bash
+# View recent function logs
+firebase functions:log --only chat --limit 50
+
+# Or view in Firebase Console
+# Go to: Firebase Console → Functions → chat → Logs tab
+```
+
+**Look for this log entry:**
+```
+Vision API request method
+{
+  "urlType": "public_url",
+  "isBase64": false,
+  "urlPreview": "https://firebasestorage.googleapis.com/..."
+}
+```
+
+**What you should see:**
+- ✅ `urlType: "public_url"` - Production is correctly using HTTPS URLs
+- ✅ `isBase64: false` - Not converting to base64 (more efficient)
+- ✅ URL starts with `https://firebasestorage.googleapis.com`
+
+**What you should NOT see:**
+- ❌ `urlType: "localhost_base64"` - Would indicate emulator mode
+- ❌ `urlPreview: "data:image/...;base64,..."` - Would indicate base64 encoding
+
+### 5.3 Verify OpenAI API Key
+
+Check logs for OpenAI initialization:
+
+```bash
+firebase functions:log --only chat | grep "OpenAI"
+```
+
+**Expected output:**
+```
+OpenAI client initialized successfully
+```
+
+**If you see errors:**
+- `OPENAI_API_KEY is missing` → Secret not configured (see Step 1)
+- `OPENAI_API_KEY appears invalid` → Check secret value
+- API key errors → Check OpenAI account credits at https://platform.openai.com/usage
 
 2. **Check Hosting**:
    - Visit your Firebase hosting URL: `https://your-project-id.web.app`

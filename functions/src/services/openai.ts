@@ -5,6 +5,7 @@
 
 import OpenAI from 'openai';
 import * as logger from 'firebase-functions/logger';
+import { LOG_CONFIG, sanitizeApiKey } from '../config/logging';
 
 let openaiInstance: OpenAI | null = null;
 
@@ -14,21 +15,44 @@ let openaiInstance: OpenAI | null = null;
  */
 export function getOpenAI(): OpenAI {
   if (!openaiInstance) {
-    // Debug: Log environment variable info on first use
-    logger.info('OpenAI Environment Check', {
-      hasApiKey: !!process.env.OPENAI_API_KEY,
-      keyLength: process.env.OPENAI_API_KEY?.length || 0,
-      keyPrefix: process.env.OPENAI_API_KEY?.substring(0, 10) || 'MISSING',
-      nodeEnv: process.env.NODE_ENV,
-    });
+    const apiKey = process.env.OPENAI_API_KEY;
 
-    if (!process.env.OPENAI_API_KEY) {
-      throw new Error('OPENAI_API_KEY environment variable is not set');
+    if (LOG_CONFIG.logOpenAIKeyStatus) {
+      // Debug: Log environment variable info on first use
+      logger.info('OpenAI Environment Check', {
+        hasApiKey: !!apiKey,
+        keyLength: apiKey?.length || 0,
+        sanitizedKey: sanitizeApiKey(apiKey),
+        nodeEnv: process.env.NODE_ENV,
+        functionsEmulator: process.env.FUNCTIONS_EMULATOR,
+      });
     }
 
-    openaiInstance = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
+    if (!apiKey) {
+      logger.error('OPENAI_API_KEY is missing', {
+        allEnvKeys: Object.keys(process.env).filter(k => k.includes('OPENAI')),
+        nodeEnv: process.env.NODE_ENV,
+      });
+      throw new Error('OPENAI_API_KEY environment variable is not set. Check Secret Manager configuration.');
+    }
+
+    if (apiKey.length < 20) {
+      logger.error('OPENAI_API_KEY appears invalid', {
+        keyLength: apiKey.length,
+        sanitizedKey: sanitizeApiKey(apiKey),
+      });
+      throw new Error('OPENAI_API_KEY appears to be invalid (too short)');
+    }
+
+    try {
+      openaiInstance = new OpenAI({
+        apiKey: apiKey,
+      });
+      logger.info('OpenAI client initialized successfully');
+    } catch (error) {
+      logger.error('Failed to initialize OpenAI client', { error });
+      throw new Error('Failed to initialize OpenAI client');
+    }
   }
   return openaiInstance;
 }

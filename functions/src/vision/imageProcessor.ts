@@ -5,6 +5,7 @@
 
 import * as logger from 'firebase-functions/logger';
 import { getOpenAI } from '../services/openai';
+import { LOG_CONFIG } from '../config/logging';
 
 export interface VisionResult {
   text: string;
@@ -40,7 +41,9 @@ Be precise and thorough in your extraction.`;
  * @returns Base64 data URL
  */
 async function convertLocalhostToBase64(imageURL: string): Promise<string> {
-  logger.info('Converting localhost image to base64', { imageURL });
+  if (LOG_CONFIG.logVisionUrlType) {
+    logger.info('Converting localhost image to base64', { imageURL });
+  }
 
   try {
     // Fetch the image from the emulator
@@ -60,11 +63,13 @@ async function convertLocalhostToBase64(imageURL: string): Promise<string> {
     const base64 = buffer.toString('base64');
     const dataUrl = `data:${contentType};base64,${base64}`;
 
-    logger.info('Image converted to base64', {
-      originalSize: buffer.length,
-      base64Size: base64.length,
-      contentType,
-    });
+    if (LOG_CONFIG.logVisionBase64Size) {
+      logger.info('Image converted to base64', {
+        originalSize: buffer.length,
+        base64Size: base64.length,
+        contentType,
+      });
+    }
 
     return dataUrl;
   } catch (error) {
@@ -87,11 +92,25 @@ export async function processImage(imageURL: string): Promise<VisionResult> {
     // Check if this is a localhost URL (emulator)
     const isLocalhost = imageURL.includes('127.0.0.1') || imageURL.includes('localhost');
     let imageUrlForOpenAI = imageURL;
+    let urlType: 'localhost_base64' | 'public_url' = 'public_url';
 
     if (isLocalhost) {
       logger.info('Localhost URL detected, converting to base64');
       imageUrlForOpenAI = await convertLocalhostToBase64(imageURL);
+      urlType = 'localhost_base64';
+    } else if (LOG_CONFIG.logVisionUrlType) {
+      logger.info('Public URL detected, using direct URL', {
+        isHttps: imageURL.startsWith('https://'),
+        domain: new URL(imageURL).hostname,
+      });
     }
+
+    // Log which method is being used
+    logger.info('Vision API request method', {
+      urlType,
+      isBase64: urlType === 'localhost_base64',
+      urlPreview: urlType === 'localhost_base64' ? 'data:image/...;base64,...' : imageURL.substring(0, 100),
+    });
 
     const response = await openai.chat.completions.create({
       model: 'gpt-4o', // GPT-4 Omni has vision capabilities
@@ -127,7 +146,9 @@ export async function processImage(imageURL: string): Promise<VisionResult> {
       throw new Error('No response from Vision API');
     }
 
-    logger.info('Vision API raw response', { content });
+    if (LOG_CONFIG.logVisionResponse) {
+      logger.info('Vision API raw response', { content });
+    }
 
     // Parse the JSON response
     const result = JSON.parse(content) as VisionResult;
