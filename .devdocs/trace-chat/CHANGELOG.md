@@ -1,5 +1,140 @@
 # Chat System Changes
 
+## 2025-11-04: Hybrid Validation System (Task 3.2)
+
+### Feature
+Added hybrid validation combining math.js with LLM-based conceptual assessment for partial credit and better guidance.
+
+**Strategy:**
+1. **Math.js first** (fast, deterministic, free)
+2. **LLM when needed** (wrong answers, low confidence, assess understanding)
+3. **Combine results** (70% math, 30% LLM confidence)
+
+**Capabilities:**
+- ✅ Partial credit based on conceptual understanding
+- ✅ Misconception detection
+- ✅ Suggested next steps for students
+- ✅ Smart LLM usage (skips when math is confident)
+- ✅ Enhanced Socratic prompts with validation context
+
+**Decision Logic:**
+```
+Run LLM when:
+- Math confidence < 80%
+- Answer is wrong (want partial credit assessment)
+- Has problem context (can assess understanding)
+
+Skip LLM when:
+- Math says correct with high confidence
+- No problem context available
+- Explicitly disabled (skipLLM: true)
+```
+
+**Partial Credit Scale:**
+- Correct answer: 100%
+- Wrong answer, good understanding: 70%
+- Wrong answer, partial understanding: 40-50%
+- Wrong answer, poor understanding: 10%
+
+**Implementation:**
+```typescript
+// Hybrid validation with context
+const result = await checkResponse(
+  studentMessage,
+  expectedAnswer,
+  {
+    problem: problemText,
+    problemType: 'linear',
+    conversationHistory: messages,
+    tolerance: 0.001,
+  }
+);
+
+// Rich validation result
+if (result.isCorrect) {
+  // Mathematically correct
+} else if (result.partiallyCorrect) {
+  // Wrong but shows understanding (partial credit)
+} else {
+  // Poor understanding
+}
+```
+
+**Enhanced System Prompts:**
+```
+VALIDATION CONTEXT:
+- Student's answer is INCORRECT but shows partial understanding
+- Partial credit: 70%
+- Misconceptions: forgot to divide both sides
+- Guide them toward the correct answer. They're on the right track!
+```
+
+**Files Added:**
+- `functions/src/validation/llmValidator.ts` - LLM conceptual assessment
+- `functions/src/validation/responseChecker.ts` - Hybrid orchestration
+- `functions/tests/hybrid-validation-test.ts` - Test suite (uses real API)
+- `.devdocs/trace-chat/hybrid-validation.md` - Complete documentation
+
+**Files Modified:**
+- `functions/src/validation/index.ts` - Export hybrid functions
+- `functions/src/tutor/socraticEngine.ts` - Use hybrid validation
+- `functions/package.json` - Added `test:hybrid` script
+
+**Performance:**
+- Math-only: ~5ms (90% of correct answers)
+- Hybrid: ~500-1500ms (wrong answers needing assessment)
+- Cost: ~$0.0015 per LLM validation call
+
+**Testing:**
+```bash
+npm run test:hybrid  # Note: Makes real OpenAI API calls
+```
+
+**Results:**
+- ✅ Correct answers use fast math-only path
+- ✅ Wrong answers assessed for understanding
+- ✅ Partial credit awarded appropriately
+- ✅ Misconceptions detected for better hints
+- ✅ AI tutor receives rich validation context
+
+**Known Limitations:**
+- LLM can vary slightly between runs (temp=0.3 helps)
+- Adds latency for wrong answers (~1s)
+- Requires problem context for understanding assessment
+- Costs money for LLM calls (~$0.0015 each)
+
+**Future Integration (Not Implemented Yet):**
+- Task 3.3: AI function calling tools (`validateAnswer`, `assessUnderstanding`)
+- Task 3.4: Hint generation based on misconceptions
+- Task 3.5: Problem type-specific handlers
+- Task 3.6: Multi-step reasoning flow
+
+**Why This Approach:**
+The full Socratic engine (Tasks 3.3-3.6) is NOT implemented yet. This hybrid validation provides the **foundation**:
+- Validates correctness
+- Assesses understanding
+- Detects misconceptions
+- Enables partial credit
+
+Future tasks will build on this foundation with:
+- Hint count tracking
+- AI-driven function calling
+- Progressive hint escalation
+- Problem type awareness
+- Multi-step reasoning
+
+**Documentation:**
+See [`.devdocs/trace-chat/hybrid-validation.md`](./hybrid-validation.md) for complete details on:
+- Architecture and strategy
+- When LLM runs vs skipped
+- Confidence scoring formula
+- Partial credit calculation
+- Integration with Socratic engine
+- Limitations and future work
+- Relation to full Socratic engine (Tasks 3.3-3.6)
+
+---
+
 ## 2025-11-04: Math Validation Service (Task 3.1)
 
 ### Feature

@@ -11,7 +11,8 @@
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
     "test:manual": "npm run build && node lib/tests/manual-test.js",
-    "test:validation": "npm run build && node lib/tests/validation-test.js"
+    "test:validation": "npm run build && node lib/tests/validation-test.js",
+    "test:hybrid": "npm run build && node lib/tests/hybrid-validation-test.js"
   },
   "engines": {
     "node": "20"

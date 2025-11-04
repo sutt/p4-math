@@ -5,8 +5,8 @@
 
 import { createChatCompletion } from '../services/openai';
 import { SOCRATIC_SYSTEM_PROMPT } from './prompts';
-import { validateEquivalence } from '../validation';
-import type { ValidationResult } from '../validation';
+import { checkResponse } from '../validation';
+import type { HybridValidationResult } from '../validation';
 import * as logger from 'firebase-functions/logger';
 
 interface Message {
@@ -22,7 +22,7 @@ interface ConversationContext {
     expectedAnswer?: string;
     problemType?: string;
   };
-  lastValidation?: ValidationResult;
+  lastValidation?: HybridValidationResult;
 }
 
 /**
@@ -31,33 +31,51 @@ interface ConversationContext {
 export async function generateSocraticResponse(
   studentMessage: string,
   context: ConversationContext = { messages: [], hintCount: 0 }
-): Promise<{ response: string; updatedContext: ConversationContext; validation?: ValidationResult }> {
+): Promise<{ response: string; updatedContext: ConversationContext; validation?: HybridValidationResult }> {
   try {
-    let validationResult: ValidationResult | undefined;
+    let validationResult: HybridValidationResult | undefined;
     let enhancedSystemPrompt = SOCRATIC_SYSTEM_PROMPT;
 
-    // If we have a problem and expected answer, validate the student's response
+    // If we have a problem and expected answer, use hybrid validation
     if (context.currentProblem?.expectedAnswer) {
-      validationResult = validateEquivalence(
+      validationResult = await checkResponse(
         studentMessage,
         context.currentProblem.expectedAnswer,
         {
-          problemType: context.currentProblem.problemType as any,
+          problem: context.currentProblem.text,
+          problemType: context.currentProblem.problemType,
+          conversationHistory: context.messages,
           tolerance: 0.001,
         }
       );
 
-      logger.info('Validation result', {
+      logger.info('Hybrid validation result', {
         isCorrect: validationResult.isCorrect,
+        partiallyCorrect: validationResult.partiallyCorrect,
         confidence: validationResult.confidence,
-        method: validationResult.details?.method,
+        method: validationResult.validationMethod,
+        usedLLM: validationResult.usedLLM,
+        conceptualUnderstanding: validationResult.conceptualUnderstanding,
       });
 
       // Enhance system prompt with validation context
       if (validationResult.isCorrect) {
-        enhancedSystemPrompt += `\n\nIMPORTANT: The student's latest answer is CORRECT (confidence: ${validationResult.confidence.toFixed(2)}). Acknowledge this and guide them to understand why it's correct or move to the next step.`;
+        enhancedSystemPrompt += `\n\nVALIDATION CONTEXT:
+- Student's answer is CORRECT (confidence: ${validationResult.confidence.toFixed(2)})
+- Conceptual understanding: ${validationResult.conceptualUnderstanding}
+- Acknowledge their success and either explain why it's correct or move forward.`;
+      } else if (validationResult.partiallyCorrect) {
+        enhancedSystemPrompt += `\n\nVALIDATION CONTEXT:
+- Student's answer is INCORRECT but shows ${validationResult.conceptualUnderstanding} understanding
+- Partial credit: ${(validationResult.partialCredit * 100).toFixed(0)}%
+- Misconceptions: ${validationResult.misconceptions?.join(', ') || 'none detected'}
+- Guide them toward the correct answer through questions. They're on the right track!`;
       } else {
-        enhancedSystemPrompt += `\n\nIMPORTANT: The student's latest answer is INCORRECT (confidence: ${validationResult.confidence.toFixed(2)}). Don't tell them directly it's wrong, but guide them to discover the error through questions.`;
+        enhancedSystemPrompt += `\n\nVALIDATION CONTEXT:
+- Student's answer is INCORRECT (confidence: ${validationResult.confidence.toFixed(2)})
+- Conceptual understanding: ${validationResult.conceptualUnderstanding}
+- Misconceptions: ${validationResult.misconceptions?.join(', ') || 'none detected'}
+- Don't tell them directly it's wrong. Guide them to discover the error through Socratic questions.`;
       }
     }
 
