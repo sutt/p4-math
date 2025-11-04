@@ -9,6 +9,8 @@ import type { Message } from '../types';
 export const useChat = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
+  const [processingImage, setProcessingImage] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | undefined>(undefined);
   const [sessionId] = useState(() => `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
 
   const addMessage = useCallback((message: Omit<Message, 'id'>) => {
@@ -20,7 +22,7 @@ export const useChat = () => {
     return newMessage;
   }, []);
 
-  const sendMessage = useCallback(async (content: string, imageURL?: string) => {
+  const sendMessage = useCallback(async (content: string, imageURL?: string, imagePreviewURL?: string) => {
     // Add user message immediately (with image if present)
     const userMessageContent = imageURL
       ? `${content}\n[Image uploaded]`
@@ -33,6 +35,12 @@ export const useChat = () => {
     });
 
     setLoading(true);
+
+    // Show image processing animation if image is provided
+    if (imageURL) {
+      setProcessingImage(true);
+      setImagePreview(imagePreviewURL);
+    }
 
     try {
       // Dynamically import to avoid circular dependencies
@@ -52,6 +60,10 @@ export const useChat = () => {
         conversationHistory,
         imageURL
       );
+
+      // Hide image processing animation
+      setProcessingImage(false);
+      setImagePreview(undefined);
 
       // If image was processed, show extracted problem in chat
       if (response.extractedProblem) {
@@ -80,6 +92,8 @@ export const useChat = () => {
       });
     } finally {
       setLoading(false);
+      setProcessingImage(false);
+      setImagePreview(undefined);
     }
   }, [addMessage, sessionId, messages]);
 
@@ -90,6 +104,8 @@ export const useChat = () => {
   return {
     messages,
     loading,
+    processingImage,
+    imagePreview,
     sessionId,
     sendMessage,
     clearChat,

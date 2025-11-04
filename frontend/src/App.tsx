@@ -9,7 +9,7 @@ import { useChat } from './hooks/useChat';
 import './App.css';
 
 function App() {
-  const { messages, loading, sendMessage } = useChat();
+  const { messages, loading, processingImage, imagePreview, sendMessage } = useChat();
 
   return (
     <AuthProvider>
@@ -20,6 +20,8 @@ function App() {
             messages={messages}
             onSendMessage={sendMessage}
             loading={loading}
+            processingImage={processingImage}
+            imagePreview={imagePreview}
           />
         </main>
       </div>

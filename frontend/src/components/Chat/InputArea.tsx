@@ -10,13 +10,14 @@ import { useAuth } from '../../contexts/AuthContext';
 import './InputArea.css';
 
 interface InputAreaProps {
-  onSendMessage: (content: string, imageURL?: string) => void;
+  onSendMessage: (content: string, imageURL?: string, imagePreview?: string) => void;
   disabled?: boolean;
 }
 
 export const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }) => {
   const [input, setInput] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isUploading, setIsUploading] = useState(false);
   const [showImageUpload, setShowImageUpload] = useState(false);
@@ -44,12 +45,13 @@ export const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = 
         imageURL = result.downloadURL;
       }
 
-      // Send message
-      onSendMessage(trimmedInput || 'Here is my math problem:', imageURL);
+      // Send message with image preview for processing animation
+      onSendMessage(trimmedInput || 'Here is my math problem:', imageURL, imagePreview || undefined);
 
       // Reset form
       setInput('');
       setSelectedFile(null);
+      setImagePreview(null);
       setUploadProgress(0);
       setShowImageUpload(false);
     } catch (error) {
@@ -69,12 +71,19 @@ export const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = 
 
   const handleImageSelected = (file: File) => {
     setSelectedFile(file);
+    // Create preview URL for the image
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setImagePreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
   };
 
   const toggleImageUpload = () => {
     setShowImageUpload(!showImageUpload);
     if (showImageUpload) {
       setSelectedFile(null);
+      setImagePreview(null);
     }
   };
 
