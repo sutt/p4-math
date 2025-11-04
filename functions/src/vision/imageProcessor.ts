@@ -158,12 +158,23 @@ export async function processImage(imageURL: string): Promise<VisionResult> {
       throw new Error('Vision API did not extract any text');
     }
 
+    // Always log summary
     logger.info('Vision processing complete', {
       textLength: result.text.length,
       hasLatex: !!result.latex,
       confidence: result.confidence,
       problemType: result.problemType,
     });
+
+    // Log detailed extraction when verbose enabled
+    if (LOG_CONFIG.logVisionResponse) {
+      logger.info('Vision extraction details', {
+        extractedText: result.text,
+        extractedLatex: result.latex || 'none',
+        confidence: result.confidence,
+        problemType: result.problemType || 'unknown',
+      });
+    }
 
     return result;
   } catch (error) {

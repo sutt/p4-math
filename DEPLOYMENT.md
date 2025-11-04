@@ -29,6 +29,7 @@ The Functions backend has a verbose logging toggle controlled by the `ENABLE_VER
 To enable verbose logging in production:
 ```bash
 firebase functions:config:set logging.verbose="true"
+firebase deploy --only functions
 ```
 
 **What verbose logging includes:**
@@ -159,6 +160,50 @@ OpenAI client initialized successfully
 - `OPENAI_API_KEY is missing` → Secret not configured (see Step 1)
 - `OPENAI_API_KEY appears invalid` → Check secret value
 - API key errors → Check OpenAI account credits at https://platform.openai.com/usage
+
+### 5.4 View Vision API Extraction Results
+
+When verbose logging is enabled, you can see what was extracted from uploaded images:
+
+```bash
+# View most recent Vision extraction with LaTeX
+firebase functions:log --only chat --lines 100 | grep -A 3 "Vision extraction details"
+
+# View just the extracted LaTeX
+firebase functions:log --only chat --lines 100 | grep "extractedLatex"
+
+# View all Vision processing logs
+firebase functions:log --only chat --lines 100 | grep "Vision"
+```
+
+**Expected output with verbose logging enabled:**
+```
+Vision extraction details
+{
+  "extractedText": "2x + 5 = 13",
+  "extractedLatex": "2x + 5 = 13",
+  "confidence": "high",
+  "problemType": "linear"
+}
+```
+
+**Useful log grep patterns:**
+```bash
+# Check URL type being used (base64 vs public URL)
+firebase functions:log --only chat --lines 50 | grep "urlType"
+
+# Check for any Vision errors
+firebase functions:log --only chat --lines 100 | grep -i "vision.*error"
+
+# View full Vision processing flow for last request
+firebase functions:log --only chat --lines 20
+
+# Continuously watch new logs (live tail)
+firebase functions:log --only chat
+```
+
+**Alternative: View in Firebase Console**
+Go to: Firebase Console → Functions → chat function → Logs tab
 
 2. **Check Hosting**:
    - Visit your Firebase hosting URL: `https://your-project-id.web.app`

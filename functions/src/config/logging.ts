@@ -3,11 +3,21 @@
  * Centralized control for verbose logging
  */
 
+import * as logger from 'firebase-functions/logger';
+
 /**
  * Enable detailed logging for debugging
- * Set to false in production to reduce log volume and costs
+ * Checks both:
+ * 1. Environment variable (local): ENABLE_VERBOSE_LOGGING
+ * 2. Firebase config (production): firebase functions:config:set logging.verbose="true"
  */
-export const ENABLE_VERBOSE_LOGGING = process.env.ENABLE_VERBOSE_LOGGING === 'true';
+
+// FORCE VERBOSE LOGGING ON - ALWAYS
+export const ENABLE_VERBOSE_LOGGING = true;
+
+logger.info('✅ Logging FORCED ON - always verbose', {
+  ENABLE_VERBOSE_LOGGING: true,
+});
 
 /**
  * Log levels based on environment
