@@ -108,4 +108,31 @@ export async function analyzeImage(
   return response.choices[0]?.message?.content || '';
 }
 
+/**
+ * Call OpenAI with function calling support
+ */
+export async function createChatCompletionWithTools(
+  messages: any[], // Use any for now to handle complex message types
+  tools: any[],
+  options?: {
+    model?: string;
+    temperature?: number;
+    maxTokens?: number;
+    toolChoice?: 'auto' | 'required' | 'none';
+  }
+) {
+  const openai = getOpenAI();
+
+  const response = await openai.chat.completions.create({
+    model: options?.model || 'gpt-4o',
+    messages: messages as any,
+    tools,
+    tool_choice: options?.toolChoice || 'auto',
+    temperature: options?.temperature ?? 0.7,
+    max_tokens: options?.maxTokens ?? 500,
+  });
+
+  return response.choices[0]?.message;
+}
+
 export default getOpenAI;

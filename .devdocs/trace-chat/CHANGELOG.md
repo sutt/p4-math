@@ -1,5 +1,158 @@
 # Chat System Changes
 
+## 2025-11-04: AI Tools for Validation (Task 3.3)
+
+### Feature
+Added OpenAI function calling tools using Zod schemas for AI-driven tutoring.
+
+**Tools Implemented:**
+1. ✅ `check_answer` - Validate answers and assess understanding
+2. ✅ `generate_hint` - Create progressive hints (levels 1-3)
+3. ✅ `assess_progress` - Evaluate student progress and recommend actions
+
+**Key Innovation:**
+AI now **decides** when to validate, hint, or assess - enabling truly adaptive tutoring.
+
+**What is Zod:**
+TypeScript-first schema validation library for defining and validating function parameters:
+```typescript
+const schema = z.object({
+  studentAnswer: z.string().describe('The student\'s answer'),
+  hintLevel: z.number().min(1).max(3),
+});
+type Params = z.infer<typeof schema>; // TypeScript types!
+```
+
+**Implementation:**
+```typescript
+// AI decides to call tools
+const completion = await createChatCompletionWithTools(messages, tools, {
+  toolChoice: 'auto' // AI decides when to use tools
+});
+
+if (completion.tool_calls) {
+  // Execute each tool
+  for (const toolCall of completion.tool_calls) {
+    const result = await executeTool(
+      toolCall.function.name,
+      JSON.parse(toolCall.function.arguments)
+    );
+    // Add result to conversation...
+  }
+  // Get final response...
+}
+```
+
+**Tool: check_answer**
+- Wraps hybrid validation (Task 3.2)
+- Returns: correctness, understanding, misconceptions, nextSteps
+- AI uses when: Student provides an answer
+
+**Tool: generate_hint**
+- Level 1: Gentle guiding question
+- Level 2: Concrete hint
+- Level 3: Direct guidance
+- AI uses when: Student is stuck or requests help
+
+**Tool: assess_progress**
+- Tracks attempt count
+- States: making_progress, struggling, nearly_there, needs_reset
+- Recommends: continue, escalate hints, offer solution
+- AI uses when: Determining if student needs different approach
+
+**Files Added:**
+- `functions/src/tutor/tools.ts` - Tool definitions with Zod schemas
+- `functions/src/tutor/socraticEngineWithTools.ts` - AI-driven engine
+- `functions/tests/tools-test.ts` - Test suite
+- `.devdocs/trace-chat/ai-tools.md` - Complete documentation
+
+**Files Modified:**
+- `functions/src/services/openai.ts` - Added `createChatCompletionWithTools()`
+- `functions/package.json` - Added `test:tools` script
+
+**Enhanced System Prompt:**
+```
+You have access to these tools:
+1. check_answer - Validate student answers and assess understanding
+2. generate_hint - Create progressive hints (levels 1-3)
+3. assess_progress - Evaluate overall problem-solving progress
+
+Use these tools strategically:
+- Call check_answer when student provides an answer
+- Call generate_hint when student is stuck or requests help
+- Call assess_progress to determine if student needs different approach
+```
+
+**Example Flow:**
+```
+User: "I think x = 8"
+  ↓
+AI: "This is an answer, let me validate"
+  → Calls: check_answer({ studentAnswer: "8", correctAnswer: "4", ... })
+  → Result: { isCorrect: false, partiallyCorrect: true, misconceptions: [...] }
+  ↓
+AI Response: "You're on the right track! You correctly subtracted 5.
+              But we have 2x = 8, not x = 8. What should we do next?"
+```
+
+**Testing:**
+```bash
+npm run test:tools  # Makes real OpenAI API calls
+```
+
+**Cost:**
+- check_answer: ~$0.0015 per call (hybrid validation)
+- generate_hint: ~$0.001 per call (GPT-4o)
+- assess_progress: Free (local heuristics)
+- Total: ~$0.002-0.003 per message with tools
+
+**Performance:**
+- Adds 1-2 extra API calls when tools used
+- Increases latency by 1-2 seconds
+- AI only calls tools when needed (not every message)
+
+**Comparison:**
+| Feature | Original Engine | With Tools |
+|---------|----------------|------------|
+| Validation | Always automatic | AI decides |
+| Hints | Not implemented | AI generates (3 levels) |
+| Progress | No tracking | AI assesses |
+| Control | Code-driven | AI-driven |
+| Cost | Lower | Higher |
+| Adaptability | Fixed | Dynamic |
+
+**Current Status:**
+- ✅ Both engines available
+- ✅ Chat API uses original (backward compatible)
+- ✅ Tools engine ready for opt-in usage
+- ⏳ Not yet default (awaiting integration testing)
+
+**Known Limitations:**
+- Tool calling adds overhead (cost + latency)
+- AI might not always call tools optimally
+- Generated hints may vary in quality
+- Progress assessment uses simple heuristics
+
+**Future Work (Phase 3.4+):**
+- Task 3.4: Hint count tracking and escalation
+- Task 3.5: Problem type-specific handlers
+- Task 3.6: Multi-step reasoning flow
+- Hint caching for common patterns
+- LLM-based progress assessment
+- Personalization based on student history
+
+**Documentation:**
+See [`.devdocs/trace-chat/ai-tools.md`](./ai-tools.md) for:
+- Detailed tool schemas and usage
+- Zod examples and patterns
+- Integration guide
+- Testing instructions
+- Cost optimization tips
+- Comparison of engines
+- Future enhancement plans
+
+---
+
 ## 2025-11-04: Hybrid Validation System (Task 3.2)
 
 ### Feature
