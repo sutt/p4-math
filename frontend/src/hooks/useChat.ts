@@ -23,7 +23,7 @@ export const useChat = () => {
   const sendMessage = useCallback(async (content: string, imageURL?: string) => {
     // Add user message immediately (with image if present)
     const userMessageContent = imageURL
-      ? `${content}\n[Image: ${imageURL}]`
+      ? `${content}\n[Image uploaded]`
       : content;
 
     addMessage({
@@ -52,6 +52,19 @@ export const useChat = () => {
         conversationHistory,
         imageURL
       );
+
+      // If image was processed, show extracted problem in chat
+      if (response.extractedProblem) {
+        addMessage({
+          role: 'system',
+          content: `📸 Extracted from image:\n"${response.extractedProblem.text}"${
+            response.extractedProblem.latex && response.extractedProblem.latex !== response.extractedProblem.text
+              ? `\n\nLaTeX: ${response.extractedProblem.latex}`
+              : ''
+          }\n\n(Confidence: ${response.extractedProblem.confidence})`,
+          timestamp: Date.now(),
+        });
+      }
 
       addMessage({
         role: 'assistant',

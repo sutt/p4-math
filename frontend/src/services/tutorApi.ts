@@ -23,6 +23,12 @@ interface ChatResponse {
   message: string;
   sessionId: string;
   timestamp: number;
+  extractedProblem?: {
+    text: string;
+    latex?: string;
+    confidence: string;
+    problemType?: string;
+  };
 }
 
 const chatFunction = httpsCallable<ChatRequest, ChatResponse>(functions, 'chat');
