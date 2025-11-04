@@ -1,5 +1,79 @@
 # Chat System Changes
 
+## 2025-11-04: Math Validation Service (Task 3.1)
+
+### Feature
+Added math validation service to check student answers and provide better feedback.
+
+**Capabilities:**
+- ✅ Validates mathematical equivalence (e.g., "x = 4" = "4", "1/2" = "0.5")
+- ✅ Supports fractions, decimals, algebraic expressions
+- ✅ Generous tolerance for numeric comparisons (default: 0.001)
+- ✅ Multiple validation methods: symbolic, numeric, exact
+- ✅ Integrated into Socratic engine for better AI responses
+- ⚠️ Step validation (conservative, needs enhancement)
+
+**Implementation:**
+```typescript
+// Backend validates student response
+if (context.currentProblem?.expectedAnswer) {
+  validationResult = validateEquivalence(
+    studentMessage,
+    context.currentProblem.expectedAnswer,
+    { problemType: context.currentProblem.problemType, tolerance: 0.001 }
+  );
+
+  // Enhance system prompt based on validation
+  if (validationResult.isCorrect) {
+    enhancedSystemPrompt += "\n\nIMPORTANT: The student's latest answer is CORRECT...";
+  } else {
+    enhancedSystemPrompt += "\n\nIMPORTANT: The student's latest answer is INCORRECT...";
+  }
+}
+```
+
+**Files Added:**
+- `functions/src/validation/types.ts` - Type definitions
+- `functions/src/validation/mathValidator.ts` - Core validation logic
+- `functions/src/validation/index.ts` - Main exports
+- `functions/tests/validation-test.ts` - Manual test suite
+- `.devdocs/validation-service.md` - Complete documentation
+
+**Files Modified:**
+- `functions/src/tutor/socraticEngine.ts:1-107` - Added validation integration
+- `functions/src/api/chat.ts:15-43,49,98-129` - Added validation in request/response
+- `functions/package.json:14` - Added `test:validation` script
+
+**Testing:**
+```bash
+npm run test:validation
+✅ 23/26 tests passing
+- Linear equations: ✅ All pass
+- Fractions: ✅ All pass
+- Algebraic expressions: ✅ Most pass
+- Step validation: ⚠️ Needs improvement (Phase 3.2)
+- Edge cases: ✅ All pass
+```
+
+**Results:**
+- ✅ AI tutor now knows if student answer is correct
+- ✅ Provides better, validation-informed guidance
+- ✅ Uses confidence levels to adjust response
+- ✅ Generous tolerance prevents false negatives
+- ✅ Works with current problem types
+
+**Known Limitations:**
+- Step validation is conservative (returns errors for complex cases)
+- Some symbolic transformations not recognized (e.g., `3x` vs `x + x + x`)
+- No hint generation yet (coming in Phase 3.2)
+
+**Next Steps:**
+- Phase 3.2: Hint count tracking
+- Phase 3.3: Problem type handlers
+- Phase 3.4: Enhanced step validation
+
+---
+
 ## 2024-11-04: Fixed OCR Problem Persistence
 
 ### Issue

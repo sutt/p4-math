@@ -18,6 +18,11 @@ interface ChatRequest {
   userId?: string;
   conversationHistory?: Array<{ role: string; content: string }>;
   imageURL?: string;
+  currentProblem?: {
+    text: string;
+    expectedAnswer?: string;
+    problemType?: string;
+  };
 }
 
 interface ChatResponse {
@@ -30,13 +35,18 @@ interface ChatResponse {
     confidence: string;
     problemType?: string;
   };
+  validation?: {
+    isCorrect: boolean;
+    confidence: number;
+    feedback?: string;
+  };
 }
 
 export const chat = onCall<ChatRequest, Promise<ChatResponse>>(
   { secrets: [openaiApiKey] },
   async (request) => {
   try {
-    const { sessionId, message, userId, conversationHistory = [], imageURL } = request.data;
+    const { sessionId, message, userId, conversationHistory = [], imageURL, currentProblem } = request.data;
 
     // Log the request
     logger.info('Chat request received', {
@@ -91,9 +101,10 @@ export const chat = onCall<ChatRequest, Promise<ChatResponse>>(
         content: msg.content,
       })),
       hintCount: 0, // TODO: Track hint count in session state
+      currentProblem,
     };
 
-    // Generate Socratic response
+    // Generate Socratic response (with validation if problem context provided)
     const result = await generateSocraticResponse(userMessage, context);
 
     const response: ChatResponse = {
@@ -106,6 +117,13 @@ export const chat = onCall<ChatRequest, Promise<ChatResponse>>(
           latex: visionResult.latex,
           confidence: visionResult.confidence,
           problemType: visionResult.problemType,
+        },
+      }),
+      ...(result.validation && {
+        validation: {
+          isCorrect: result.validation.isCorrect,
+          confidence: result.validation.confidence,
+          feedback: result.validation.feedback,
         },
       }),
     };
