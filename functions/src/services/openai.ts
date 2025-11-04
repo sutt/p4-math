@@ -12,7 +12,7 @@ let openaiInstance: OpenAI | null = null;
  * Get or create OpenAI client instance
  * Lazy initialization to ensure environment variables are loaded
  */
-function getOpenAI(): OpenAI {
+export function getOpenAI(): OpenAI {
   if (!openaiInstance) {
     // Debug: Log environment variable info on first use
     logger.info('OpenAI Environment Check', {
