@@ -28,7 +28,7 @@ export const useChat = () => {
       ? `${content}\n[Image uploaded]`
       : content;
 
-    addMessage({
+    const userMsg = addMessage({
       role: 'user',
       content: userMessageContent,
       timestamp: Date.now(),
@@ -65,8 +65,23 @@ export const useChat = () => {
       setProcessingImage(false);
       setImagePreview(undefined);
 
-      // If image was processed, show extracted problem in chat
+      // If image was processed, update user's message to include extracted text
+      // and show extracted problem in chat
       if (response.extractedProblem) {
+        // Update the user's message to include extracted problem text
+        // This ensures it's available in conversation history for subsequent turns
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === userMsg.id
+              ? {
+                  ...msg,
+                  content: `[Extracted from image]\n${response.extractedProblem!.text}\n\n${content}`,
+                }
+              : msg
+          )
+        );
+
+        // Also show extracted problem as a system message for user visibility
         addMessage({
           role: 'system',
           content: `📸 Extracted from image:\n"${response.extractedProblem.text}"${
