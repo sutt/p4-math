@@ -16,6 +16,7 @@ interface ChatRequest {
   message: string;
   userId?: string;
   conversationHistory?: ChatMessage[];
+  imageURL?: string;
 }
 
 interface ChatResponse {
@@ -29,13 +30,15 @@ const chatFunction = httpsCallable<ChatRequest, ChatResponse>(functions, 'chat')
 export const sendChatMessage = async (
   sessionId: string,
   message: string,
-  conversationHistory: ChatMessage[] = []
+  conversationHistory: ChatMessage[] = [],
+  imageURL?: string
 ): Promise<ChatResponse> => {
   try {
     const result = await chatFunction({
       sessionId,
       message,
       conversationHistory,
+      imageURL,
     });
 
     return result.data;

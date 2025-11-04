@@ -20,11 +20,15 @@ export const useChat = () => {
     return newMessage;
   }, []);
 
-  const sendMessage = useCallback(async (content: string) => {
-    // Add user message immediately
+  const sendMessage = useCallback(async (content: string, imageURL?: string) => {
+    // Add user message immediately (with image if present)
+    const userMessageContent = imageURL
+      ? `${content}\n[Image: ${imageURL}]`
+      : content;
+
     addMessage({
       role: 'user',
-      content,
+      content: userMessageContent,
       timestamp: Date.now(),
     });
 
@@ -42,7 +46,12 @@ export const useChat = () => {
           content: msg.content,
         }));
 
-      const response = await sendChatMessage(sessionId, content, conversationHistory);
+      const response = await sendChatMessage(
+        sessionId,
+        content,
+        conversationHistory,
+        imageURL
+      );
 
       addMessage({
         role: 'assistant',

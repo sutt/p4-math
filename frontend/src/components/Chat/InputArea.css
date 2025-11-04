@@ -1,9 +1,50 @@
 .input-area {
   display: flex;
+  flex-direction: column;
   gap: 12px;
   padding: 16px;
   border-top: 1px solid #e5e5e5;
   background: white;
+}
+
+.input-controls {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.image-button {
+  padding: 12px;
+  background-color: #f7fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a5568;
+}
+
+.image-button svg {
+  width: 24px;
+  height: 24px;
+}
+
+.image-button:hover:not(:disabled) {
+  background-color: #edf2f7;
+  border-color: #cbd5e0;
+}
+
+.image-button.active {
+  background-color: #4299e1;
+  border-color: #4299e1;
+  color: white;
+}
+
+.image-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .message-input {
@@ -37,6 +78,7 @@
   cursor: pointer;
   transition: background-color 0.2s;
   align-self: flex-end;
+  white-space: nowrap;
 }
 
 .send-button:hover:not(:disabled) {
@@ -46,4 +88,33 @@
 .send-button:disabled {
   background-color: #ccc;
   cursor: not-allowed;
+}
+
+.upload-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background-color: #f7fafc;
+  border-radius: 8px;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background-color: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #4299e1;
+  transition: width 0.3s ease;
+}
+
+.progress-text {
+  font-size: 0.875rem;
+  color: #4a5568;
+  text-align: center;
 }
