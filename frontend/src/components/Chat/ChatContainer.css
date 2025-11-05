@@ -2,7 +2,24 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  max-width: 900px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
   background: white;
+}
+
+/* Tablet and up: center the layout with fixed max-width */
+@media (min-width: 768px) {
+  .chat-container {
+    max-width: 900px;
+    width: 900px;
+  }
+}
+
+/* Desktop: maintain centered layout */
+@media (min-width: 1024px) {
+  .chat-container {
+    max-width: 1000px;
+    width: 1000px;
+  }
 }

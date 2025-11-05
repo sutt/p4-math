@@ -5,12 +5,29 @@
 }
 
 .header-content {
-  max-width: 1200px;
+  max-width: 100%;
+  width: 100%;
   margin: 0 auto;
   padding: 16px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+/* Tablet and up: match chat container width */
+@media (min-width: 768px) {
+  .header-content {
+    max-width: 900px;
+    width: 900px;
+  }
+}
+
+/* Desktop: match chat container width */
+@media (min-width: 1024px) {
+  .header-content {
+    max-width: 1000px;
+    width: 1000px;
+  }
 }
 
 .app-title {
