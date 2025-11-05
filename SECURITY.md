@@ -131,9 +131,14 @@ npm run deploy
 If you discover a security vulnerability, please report it by:
 
 1. **Do NOT** open a public GitHub issue
-2. Email the maintainers directly at [wsutton17@gmail.com]
+2. Contact the repository maintainers through GitHub's Security Advisories feature
 3. Include detailed information about the vulnerability
 4. Allow time for the issue to be addressed before public disclosure
+
+To report via GitHub Security Advisories:
+- Go to the repository's Security tab
+- Click "Report a vulnerability"
+- Fill out the private vulnerability report form
 
 ## Security Checklist for Contributors
 
