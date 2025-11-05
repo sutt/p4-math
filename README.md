@@ -1,4 +1,4 @@
-# P4-Math: AI Math Tutor
+# Math Helper: AI Math Tutor
 
 An AI-powered math tutor that guides students through problem-solving using Socratic questioning methodology, similar to the OpenAI x Khan Academy demo.
 

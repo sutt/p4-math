@@ -31,7 +31,7 @@ export const Header: React.FC = () => {
     <>
       <header className="app-header">
         <div className="header-content">
-          <h1 className="app-title">P4-Math Tutor</h1>
+          <h1 className="app-title">Math Helper</h1>
 
           <div className="auth-section">
             {isAnonymous ? (
